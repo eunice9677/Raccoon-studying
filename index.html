@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정보 교과 선택 상담 챗봇</title>
+<style>
+  :root {
+    --ink: #18212f;
+    --muted: #637084;
+    --line: #d9e1ea;
+    --bg: #f6f8fb;
+    --panel: #ffffff;
+    --blue: #155da8;
+    --blue-dark: #0d4078;
+    --blue-soft: #e7f0fb;
+    --green: #0f766e;
+    --green-soft: #def7f3;
+    --amber: #9a5b12;
+    --amber-soft: #fff1d8;
+    --shadow: 0 10px 30px rgba(24, 33, 47, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .app {
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .header-inner {
+    width: min(980px, calc(100% - 28px));
+    margin: 0 auto;
+    padding: 14px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    background: var(--blue);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    flex: 0 0 auto;
+  }
+
+  h1 {
+    font-size: 18px;
+    margin: 0;
+    line-height: 1.25;
+  }
+
+  .subtitle {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .status {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  main {
+    width: min(980px, calc(100% - 28px));
+    margin: 0 auto;
+    padding: 18px 0 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
+  }
+
+  .chat-shell,
+  .side {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+  }
+
+  .chat-shell {
+    min-height: calc(100vh - 148px);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+  }
+
+  .quick {
+    padding: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .quick-label {
+    margin: 0 0 9px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  button {
+    font-family: inherit;
+  }
+
+  .chip,
+  .send,
+  .reset {
+    border: 1px solid var(--line);
+    background: white;
+    color: var(--blue-dark);
+    border-radius: 999px;
+    padding: 8px 11px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .chip:hover,
+  .reset:hover {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+
+  .messages {
+    padding: 18px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .msg {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+  }
+
+  .msg.user {
+    flex-direction: row-reverse;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: white;
+    background: var(--blue);
+    font-size: 13px;
+    font-weight: 800;
+    flex: 0 0 auto;
+  }
+
+  .user .avatar {
+    background: var(--green);
+  }
+
+  .bubble {
+    max-width: min(650px, 82%);
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: white;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .user .bubble {
+    color: white;
+    background: var(--blue);
+    border-color: var(--blue);
+  }
+
+  .bubble h2 {
+    font-size: 15px;
+    margin: 0 0 8px;
+  }
+
+  .bubble p {
+    margin: 0 0 8px;
+  }
+
+  .bubble p:last-child {
+    margin-bottom: 0;
+  }
+
+  .bubble ul {
+    margin: 6px 0 10px;
+    padding-left: 20px;
+  }
+
+  .bubble li {
+    margin: 2px 0;
+  }
+
+  .meta-card {
+    margin-top: 10px;
+    padding: 10px;
+    background: var(--blue-soft);
+    border-left: 4px solid var(--blue);
+    border-radius: 6px;
+  }
+
+  .input-bar {
+    border-top: 1px solid var(--line);
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+    background: #fbfcfe;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    max-height: 120px;
+    resize: none;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 12px;
+    font: inherit;
+    line-height: 1.45;
+  }
+
+  textarea:focus {
+    outline: 2px solid rgba(21, 93, 168, 0.18);
+    border-color: var(--blue);
+  }
+
+  .send {
+    border-radius: 8px;
+    background: var(--blue);
+    color: white;
+    border-color: var(--blue);
+    min-width: 76px;
+  }
+
+  .reset {
+    border-radius: 8px;
+    min-width: 52px;
+  }
+
+  .side {
+    padding: 14px;
+    align-self: start;
+    position: sticky;
+    top: 86px;
+  }
+
+  .side h2 {
+    font-size: 14px;
+    margin: 0 0 10px;
+  }
+
+  .course {
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .course:first-of-type {
+    border-top: 0;
+  }
+
+  .course-name {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 5px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 2px 7px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .badge.ai {
+    background: var(--amber-soft);
+    color: var(--amber);
+  }
+
+  .course p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .notice {
+    margin-top: 14px;
+    padding: 10px;
+    background: #fff8e8;
+    border: 1px solid #f0d99d;
+    border-radius: 8px;
+    color: #6f4a08;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  footer {
+    width: min(980px, calc(100% - 28px));
+    margin: 0 auto;
+    padding: 0 0 16px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 860px) {
+    main {
+      grid-template-columns: 1fr;
+    }
+
+    .side {
+      position: static;
+      order: -1;
+    }
+
+    .chat-shell {
+      min-height: 70vh;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .header-inner {
+      width: calc(100% - 20px);
+      gap: 9px;
+    }
+
+    .mark {
+      width: 38px;
+      height: 38px;
+    }
+
+    h1 {
+      font-size: 16px;
+    }
+
+    .status {
+      display: none;
+    }
+
+    main,
+    footer {
+      width: calc(100% - 20px);
+    }
+
+    .bubble {
+      max-width: 86%;
+      font-size: 13px;
+    }
+
+    .input-bar {
+      grid-template-columns: 1fr auto;
+    }
+
+    .reset {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-inner">
+      <div class="mark">정보</div>
+      <div>
+        <h1>정보 교과 선택 상담 챗봇</h1>
+        <p class="subtitle">2027학년도 교육과정 편제 예정 기준 · 로그인 없이 QR 접속</p>
+      </div>
+      <div class="status"><span class="status-dot"></span>무료 정적 챗봇</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="chat-shell" aria-label="정보 교과 선택 상담">
+      <div class="quick">
+        <p class="quick-label">빠른 질문</p>
+        <div class="chips">
+          <button class="chip" data-question="정보 과목 전체 구조를 알려줘">전체 구조</button>
+          <button class="chip" data-question="컴퓨터공학 진로면 어떤 과목이 좋아?">컴퓨터공학</button>
+          <button class="chip" data-question="AI나 데이터사이언스 진로면 추천해줘">AI·데이터</button>
+          <button class="chip" data-question="경영 경제 통계 진로면 어떤 정보 과목이 좋아?">경영·경제·통계</button>
+          <button class="chip" data-question="의료 보건 생명과학 진로에도 도움이 될까?">의료·보건</button>
+          <button class="chip" data-question="코딩을 잘 못해도 선택해도 돼?">코딩 부담</button>
+          <button class="chip" data-question="세특 주제 예시를 알려줘">세특 주제</button>
+        </div>
+      </div>
+
+      <div class="messages" id="messages" aria-live="polite"></div>
+
+      <form class="input-bar" id="chatForm">
+        <textarea id="userInput" rows="1" placeholder="예: 저는 인문계열인데 AI에 관심 있어요. 어떤 과목이 좋을까요?"></textarea>
+        <button class="send" type="submit">전송</button>
+        <button class="reset" type="button" id="resetBtn">초기화</button>
+      </form>
+    </section>
+
+    <aside class="side" aria-label="교육과정 요약">
+      <h2>과목 편제 요약</h2>
+      <div class="course">
+        <div class="course-name">2학년 세트 <span class="badge">각 3학점</span></div>
+        <p>1학기 소프트웨어와 생활, 2학기 프로그래밍. SW 이해에서 실제 구현으로 이어지는 기본 흐름입니다.</p>
+      </div>
+      <div class="course">
+        <div class="course-name">3학년 데이터 세트 <span class="badge">각 3학점</span></div>
+        <p>1학기 데이터 과학, 2학기 정보처리와 관리. 분석, 시각화, 데이터베이스, 보안과 연결됩니다.</p>
+      </div>
+      <div class="course">
+        <div class="course-name">3학년 AI 세트 <span class="badge ai">각 3학점</span></div>
+        <p>1학기 인공지능 기초, 2학기 인공지능과 미래사회. AI 원리와 사회적 영향, 윤리를 함께 다룹니다.</p>
+      </div>
+      <div class="notice">
+        1·2학기 세트 운영이므로 한 학기만 따로 고르는 방식이 아닙니다. 실제 선택 가능 여부와 시간표 충돌은 담임 선생님 또는 정보 교과 선생님께 확인하세요.
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    이 챗봇은 학생의 과목 선택을 돕기 위한 안내용 자료입니다. 최종 선택은 학교의 선택과목 희망조사 일정, 시간표 편성, 담임·교과 상담 결과를 함께 고려해 결정하세요.
+  </footer>
+</div>
+
+<script>
+const knowledge = {
+  overview: {
+    title: "정보 교과 선택 구조",
+    body: [
+      "2027학년도 편제 예정 기준으로 정보 교과는 2학년 세트와 3학년 세트로 이해하면 쉽습니다.",
+      "- 2학년: 소프트웨어와 생활 → 프로그래밍",
+      "- 3학년 데이터 세트: 데이터 과학 → 정보처리와 관리",
+      "- 3학년 AI 세트: 인공지능 기초 → 인공지능과 미래사회",
+      "모두 1학기와 2학기가 연결되는 세트형 선택입니다. 1학기 과목만 보고 고르기보다 2학기 연계 과목까지 함께 확인하세요."
+    ]
+  },
+  cs: {
+    title: "컴퓨터공학·소프트웨어 진로 추천",
+    body: [
+      "컴퓨터공학, 소프트웨어, 게임 개발, 정보보안 쪽을 생각한다면 2학년의 소프트웨어와 생활 + 프로그래밍 세트가 가장 기본 축입니다.",
+      "3학년에서는 데이터 과학 + 정보처리와 관리를 우선 추천합니다. 데이터 처리, 데이터베이스, 보안, 시스템 설계가 컴퓨터공학 계열과 직접 연결됩니다.",
+      "AI 개발 쪽 관심이 더 크다면 인공지능 기초 + 인공지능과 미래사회도 좋은 선택입니다."
+    ],
+    card: "추천 흐름: 2학년 SW·프로그래밍 기초 → 3학년 데이터·정보처리 또는 AI 심화"
+  },
+  ai: {
+    title: "AI·데이터사이언스 진로 추천",
+    body: [
+      "AI, 데이터사이언스, 빅데이터, 로봇, 자율주행 쪽에 관심이 있다면 3학년 인공지능 기초 + 인공지능과 미래사회 세트가 잘 맞습니다.",
+      "인공지능 기초에서는 기계학습과 딥러닝의 작동 원리를 이해하고, 인공지능과 미래사회에서는 AI 윤리와 산업·직업 변화를 함께 탐구할 수 있습니다.",
+      "데이터 분석을 더 깊게 하고 싶다면 데이터 과학 + 정보처리와 관리 세트도 강력한 선택입니다."
+    ],
+    card: "AI 진로 핵심: AI 원리 이해 + 데이터 분석 경험 + 윤리적 관점"
+  },
+  business: {
+    title: "경영·경제·통계 진로 추천",
+    body: [
+      "경영, 경제, 통계, 행정, 금융, 마케팅을 생각한다면 데이터 과학 + 정보처리와 관리 세트를 추천합니다.",
+      "데이터 과학은 실제 데이터를 분석하고 시각화하는 경험과 연결되고, 정보처리와 관리는 데이터베이스와 정보 시스템 이해에 도움이 됩니다.",
+      "요즘 경영·경제 분야에서는 데이터 기반 의사결정 역량이 매우 중요하므로 비전공자에게도 실용성이 큽니다."
+    ],
+    card: "추천 탐구 예시: 소비 데이터 분석, 금융 데이터 시각화, 청소년 경제 행동 분석"
+  },
+  health: {
+    title: "의료·보건·생명과학 진로 추천",
+    body: [
+      "의료, 보건, 간호, 생명과학 쪽도 정보 교과와 연결할 수 있습니다.",
+      "데이터 과학은 의료 통계, 임상 데이터, 보건 지표 분석과 잘 맞고, 인공지능 기초는 의료 AI나 영상 진단 기술을 이해하는 데 도움이 됩니다.",
+      "생명과학 실험 데이터, 질병 통계, 지역별 건강 지표 같은 주제로 세특을 만들기도 좋습니다."
+    ],
+    card: "추천 방향: 데이터 과학 중심, AI 의료 기술에 관심이 크면 인공지능 기초도 고려"
+  },
+  humanities: {
+    title: "인문·사회·미디어 진로 추천",
+    body: [
+      "인문·사회·미디어 진로라도 정보 교과는 충분히 의미가 있습니다.",
+      "AI 윤리, 알고리즘 편향, 생성형 AI와 저작권, 여론 데이터 분석, 미디어 추천 알고리즘 같은 주제를 탐구할 수 있습니다.",
+      "코딩보다 사회적 쟁점과 융합 탐구에 관심이 크다면 인공지능과 미래사회가 특히 잘 맞습니다."
+    ],
+    card: "추천 탐구 예시: AI 면접의 공정성, 딥페이크 규제, 추천 알고리즘과 여론 형성"
+  },
+  coding: {
+    title: "코딩이 걱정될 때",
+    body: [
+      "코딩을 아주 잘해야만 정보 과목을 선택할 수 있는 것은 아닙니다.",
+      "소프트웨어와 생활은 SW와 AI가 생활과 사회 문제를 어떻게 해결하는지 이해하는 성격이 강해서 진입 부담이 낮습니다.",
+      "프로그래밍, 데이터 과학, 인공지능 기초는 실습이 포함될 수 있으므로 처음에는 어렵게 느껴질 수 있지만, 진로와 연결해 프로젝트를 만들면 성장 과정이 잘 드러납니다."
+    ],
+    card: "걱정된다면: 쉬운 문제 해결 경험부터 시작하고, 과목 선택 전 선생님께 수업 방식과 실습 난이도를 확인하세요."
+  },
+  record: {
+    title: "세특 주제 예시",
+    body: [
+      "- 소프트웨어와 생활: 교내 불편 해결 앱 아이디어, 피싱 문자 패턴 분석, AI 윤리 토론",
+      "- 프로그래밍: 학급 데이터 분석 프로그램, 정렬 알고리즘 비교, 간단한 웹 도구 제작",
+      "- 데이터 과학: 공공데이터 시각화, 미세먼지·교통·소비 데이터 분석, 설문 결과 분석",
+      "- 정보처리와 관리: 학생 정보 보호 DB 설계, SQL 인젝션 방어 탐구, 파일 관리 시스템 설계",
+      "- 인공지능 기초: 이미지 분류 모델, 추천 시스템 원리, AI 편향 개선 탐구",
+      "- 인공지능과 미래사회: 생성형 AI 저작권, AI 판사의 쟁점, 직업 변화와 교육의 대응"
+    ],
+    card: "좋은 세특은 주제보다 과정이 중요합니다. 문제 발견 → 방법 선택 → 시행착오 → 결과 해석 → 진로 연결이 드러나야 합니다."
+  },
+  grade: {
+    title: "성적과 선택 부담",
+    body: [
+      "제공된 안내 자료 기준으로 정보 교과의 진로·융합 선택 과목은 성취도 A~E 중심으로 안내되어 있고, 등급 미산출 과목으로 정리되어 있습니다.",
+      "다만 학교생활기록부에는 수업 참여, 탐구 과정, 프로젝트 내용이 남을 수 있으므로 단순히 부담이 낮다는 이유만으로 고르기보다 자신의 진로와 연결되는지를 함께 보는 것이 좋습니다."
+    ]
+  }
+};
+
+const routes = [
+  { keys: ["전체", "구조", "편제", "과목", "뭐가", "무슨"], answer: "overview" },
+  { keys: ["컴퓨터", "소프트웨어", "개발", "게임", "보안", "공학", "코딩"], answer: "cs" },
+  { keys: ["ai", "인공지능", "데이터사이언스", "빅데이터", "머신러닝", "딥러닝", "자율주행"], answer: "ai" },
+  { keys: ["경영", "경제", "통계", "금융", "마케팅", "행정"], answer: "business" },
+  { keys: ["의료", "보건", "간호", "생명", "의대", "약학", "헬스"], answer: "health" },
+  { keys: ["인문", "사회", "미디어", "언론", "윤리", "법", "저작권"], answer: "humanities" },
+  { keys: ["못해", "어려", "부담", "초보", "비전공", "처음"], answer: "coding" },
+  { keys: ["세특", "생기부", "탐구", "주제", "프로젝트", "활동"], answer: "record" },
+  { keys: ["등급", "성적", "내신", "성취도", "평가"], answer: "grade" }
+];
+
+const fallback = {
+  title: "조금 더 구체적으로 알려주세요",
+  body: [
+    "아직 진로 방향이 뚜렷하지 않다면 아래 세 가지 중 하나를 알려주면 더 정확히 추천할 수 있습니다.",
+    "- 관심 진로: 예) 컴퓨터공학, 경영, 의료, 미디어",
+    "- 걱정되는 점: 예) 코딩 난이도, 내신 부담, 세특",
+    "- 비교하고 싶은 과목: 예) 데이터 과학과 인공지능 기초 차이",
+    "일단 넓게 보면 2학년은 소프트웨어와 생활 + 프로그래밍으로 기본기를 쌓고, 3학년은 데이터 세트 또는 AI 세트 중 진로에 맞춰 고르는 구조입니다."
+  ]
+};
+
+const messages = document.getElementById("messages");
+const form = document.getElementById("chatForm");
+const input = document.getElementById("userInput");
+const resetBtn = document.getElementById("resetBtn");
+
+function escapeHtml(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function renderAnswer(data) {
+  const paragraphs = data.body.map(line => {
+    if (line.startsWith("- ")) {
+      return `<li>${escapeHtml(line.slice(2))}</li>`;
+    }
+    return `<p>${escapeHtml(line)}</p>`;
+  });
+
+  let html = `<h2>${escapeHtml(data.title)}</h2>`;
+  let listOpen = false;
+
+  for (const part of paragraphs) {
+    if (part.startsWith("<li>")) {
+      if (!listOpen) {
+        html += "<ul>";
+        listOpen = true;
+      }
+      html += part;
+    } else {
+      if (listOpen) {
+        html += "</ul>";
+        listOpen = false;
+      }
+      html += part;
+    }
+  }
+
+  if (listOpen) html += "</ul>";
+  if (data.card) html += `<div class="meta-card">${escapeHtml(data.card)}</div>`;
+  return html;
+}
+
+function addMessage(role, content, isHtml = false) {
+  const item = document.createElement("div");
+  item.className = `msg ${role}`;
+  const avatar = role === "user" ? "나" : "봇";
+  item.innerHTML = `
+    <div class="avatar">${avatar}</div>
+    <div class="bubble">${isHtml ? content : escapeHtml(content)}</div>
+  `;
+  messages.appendChild(item);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function findAnswer(text) {
+  const normalized = text.toLowerCase().replace(/\s+/g, "");
+  let best = null;
+  let bestScore = 0;
+
+  for (const route of routes) {
+    const score = route.keys.reduce((total, key) => {
+      return normalized.includes(key.toLowerCase().replace(/\s+/g, "")) ? total + 1 : total;
+    }, 0);
+
+    if (score > bestScore) {
+      best = route.answer;
+      bestScore = score;
+    }
+  }
+
+  return best ? knowledge[best] : fallback;
+}
+
+function ask(text) {
+  addMessage("user", text);
+  window.setTimeout(() => {
+    const answer = findAnswer(text);
+    addMessage("bot", renderAnswer(answer), true);
+  }, 180);
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  input.style.height = "44px";
+  ask(text);
+});
+
+input.addEventListener("input", () => {
+  input.style.height = "44px";
+  input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+});
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+document.querySelectorAll("[data-question]").forEach(button => {
+  button.addEventListener("click", () => ask(button.dataset.question));
+});
+
+resetBtn.addEventListener("click", () => {
+  messages.innerHTML = "";
+  welcome();
+  input.focus();
+});
+
+function welcome() {
+  addMessage("bot", renderAnswer({
+    title: "안녕하세요. 정보 교과 선택을 도와드릴게요.",
+    body: [
+      "관심 진로, 코딩 부담, 세특 방향, 3학년 선택 세트 비교를 물어보세요.",
+      "예를 들어 '경영학과 지망인데 데이터 과학이 좋을까?'처럼 질문하면 현재 편제 기준으로 추천해 드립니다."
+    ],
+    card: "이 챗봇은 서버에 질문을 저장하지 않고, 브라우저 안에서만 동작합니다."
+  }), true);
+}
+
+welcome();
+</script>
+</body>
+</html>
